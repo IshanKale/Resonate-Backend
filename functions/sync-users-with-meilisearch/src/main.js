@@ -21,20 +21,19 @@ export default async ({ req, res, log }) => {
       // Extract document data from the event payload (req.body is already an object)
       const payload = req.body || {};
       const documentId = payload.$id;
-      const eventType = req.headers['x-appwrite-event'] || '';
+      const action = (req.headers['x-appwrite-event'] || '').split('.').pop();
 
       if (!documentId) {
         log('No document ID found in event payload');
         return res.text('No document ID found in event', 400);
       }
 
-      if (eventType.includes('.delete')) {
+      if (action === 'delete') {
         log(`Deleting document ${documentId} from Meilisearch due to deletion event`);
         await index.deleteDocument(documentId);
         log(`Successfully deleted document ${documentId} from Meilisearch`);
         return res.text(`Document ${documentId} deleted from Meilisearch`, 200);
-      } else if (eventType.includes('.create') || eventType.includes('.update')) {
-        const action = eventType.includes('.create') ? 'create' : 'update';
+      } else if (action === 'create' || action === 'update') {
         log(`Syncing document ${documentId} to Meilisearch due to ${action} event`);
         await index.addDocuments([payload], { primaryKey: '$id' });
         log(`Successfully synced document ${documentId} to Meilisearch`);
